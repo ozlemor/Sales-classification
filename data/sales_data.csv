@@ -1,0 +1,16 @@
+order_id,order_date,product_category,quantity,unit_price,discount,customer_country,is_priority
+O001,2026-01-05,Electronics,2,120.00,0.10,France,True
+O002,2026-01-06,Books,3,18.50,0,Belgium,False
+O003,2026-01-06,Office,5,12.00,0.05,France,False
+O004,2026-01-07,Electronics,1,250.00,0.15,Germany,True
+O005,2026-01-08,Books,,22.00,0,France,False
+O006,2026/01/09,Office,4,15.00,0.05,Spain,False
+O007,2026-01-10,Electronics,2,bad,0.10,France,True
+O008,2026-01-11,Home,3,45.00,1.20,Italy,False
+O009,2026-01-12,Home,2,55.00,-0.10,France,False
+O010,2026-01-13,Books,4,16.00,,Belgium,False
+O011,2026-01-14,Office,2,30.00,0.00,,False
+O012,2026-01-15,Electronics,1,300.00,0.20,France,True
+O012,2026-01-15,Electronics,1,300.00,0.20,France,True
+O013,2026-01-16,Home,6,35.00,0.10,Germany,False
+O014,2026-01-17,Books,2,25.00,0.05,France,False
