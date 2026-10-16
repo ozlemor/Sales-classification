@@ -6,6 +6,7 @@ import requests
 BASE_DIR = Path.cwd()
 MAX_DISCOUNT = 1.0
 DEFAULT_COUNTRY = "Unknown"
+PRIORITY_FLAG = "True"
 REQUIRED_COLUMNS = [
     "order_id",
     "order_date",
@@ -135,7 +136,7 @@ def export_summary(df: pd.DataFrame, p: str | Path | None) -> None:
 
 def has_priority(df: pd.DataFrame) -> bool:
     """Return whether the data contains at least one priority sale."""
-    return len(df[df["is_priority"] == "True"]) > 0
+    return len(df[df["is_priority"] == PRIORITY_FLAG]) > 0
 
 
 def main() -> pd.DataFrame:
@@ -151,6 +152,25 @@ def main() -> pd.DataFrame:
     report = SalesReport(priced_data)
     print("TOTAL", report.get_total())
     print("PRIORITY", has_priority(priced_data))
+    return summary
+
+
+def run_pipeline(source_path: str | Path, target_path: str | Path) -> pd.DataFrame:
+    """Exécute le pipeline complet du CSV source au résumé exporté.
+
+    Args:
+        source_path: Chemin du fichier CSV source contenant les ventes brutes.
+        target_path: Chemin du fichier CSV où écrire le résumé.
+
+    Returns:
+        Le résumé des ventes agrégé par catégorie.
+    """
+    sales_data = load_sales_data(source_path)
+    validate_required_columns(sales_data)
+    cleaned_data = clean_sales_data(sales_data)
+    priced_data = calculate_order_revenue(cleaned_data)
+    summary = summarize_revenue_by_category(priced_data)
+    export_summary(summary, target_path)
     return summary
 
 
