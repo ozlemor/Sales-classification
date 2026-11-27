@@ -1,7 +1,6 @@
 # Sales Classification
 
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
-
+![CI](https://github.com/ozlemor/Sales-classification/actions/workflows/ci.yml/badge.svg)
 API pédagogique de classification des ventes (SOENFO). Version logicielle **2.0.0**, version du modèle **1.0.0**.
 
 ## Démarrage rapide (TP5, Poetry)
