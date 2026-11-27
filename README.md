@@ -1,22 +1,40 @@
-# TP1 Clean Code — Version étudiant V2
+# Sales Classification
 
-## Commencer
-1. Lire `GUIDE_ETUDIANT_COMPLET.pdf`.
-2. Ouvrir `notebooks/TP1_Clean_Code_Etudiant.ipynb`.
-3. Diagnostiquer `src/initial.py` **sans le modifier**.
-4. Construire la solution dans `src/sales_processing.py`.
-5. Utiliser Ruff seulement après les corrections manuelles demandées.
+![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
 
-## Rôle des fichiers
-- `src/initial.py` : code volontairement mauvais.
-- `src/sales_processing.py` : squelette à compléter.
-- `data/sales_data.csv` : données fictives.
+API pédagogique de classification des ventes (SOENFO). Version logicielle **2.0.0**, version du modèle **1.0.0**.
 
-## TP3 — Code smell et refactoring
+## Démarrage rapide (TP5, Poetry)
+```bash
+poetry install --with dev,docs
+cp .env.example .env                       # Windows : Copy-Item .env.example .env
+poetry run python -m scripts.train_model
+poetry run python -m uvicorn app.main:app --reload
+```
+Swagger : http://127.0.0.1:8000/docs → **Authorize** avec la clé fictive `demo-local-only`.
+
+> `requirements.txt` est **historique** (TP1–TP4) : la référence d'installation est désormais `pyproject.toml` + `poetry.lock`.
+
+## TP1 — Clean Code et PEP 8
+- **Diagnostic manuel** de `initial.py` (tableau complet dans le notebook) : imports multiples et inutilisés, indentation à 1 espace, noms non conformes (`salesreport`, `LoadData`), noms vagues (`df`, `tmp`, `x`), `!= None`, `== True`, `type(x) == str`, `lambda` nommée, absence de docstrings et de type hints.
+- **Corrections PEP 8 et nommage** : `snake_case`, `CapWords` (`SalesReport`), `UPPER_CASE` (`MAX_DISCOUNT`, `DEFAULT_COUNTRY`, `REQUIRED_COLUMNS`), `is not None`, `isinstance`.
+- **Refactoring** en fonctions à responsabilité unique : `load_sales_data`, `validate_required_columns`, `clean_sales_data`, `calculate_order_revenue`, `summarize_revenue_by_category`, `export_summary`.
+- **Docstrings Google et type hints** sur toutes les fonctions publiques.
+- **Ruff** (`E`, `W`, `F`, `I`, `N`, `D`, `ANN`, `UP`, `B`, `SIM`) et **pre-commit** validés.
+
+## TP2 — Tests unitaires avec pytest
+- **25 tests** répartis par comportement : `test_validation.py`, `test_cleaning.py`, `test_revenue.py`, `test_summary.py`, `test_external.py`, `test_report_and_io.py`.
+- **Fixtures** dans `conftest.py` : `sales_data` (valide) et `dirty_sales_data` (doublon, quantité et prix invalides, pays manquant).
+- **`pytest.raises`** pour les colonnes manquantes, **`@pytest.mark.parametrize`** pour 4 scénarios de revenu, **`pytest.approx`** pour les flottants.
+
+## TP3 — Tests d'intégration et qualité
+- `run_pipeline(source_path, target_path)` orchestre les fonctions existantes : CSV → validation → nettoyage → revenu → agrégation → CSV.
+- **8 tests d'intégration** : pipeline complet avec `tmp_path` (Books = 25), invariants sur deux catégories, colonne manquante (`ValueError`), fichier vide (`EmptyDataError`), relançabilité, et persistance SQLite `:memory:`.
+- **Hook pytest** ajouté à pre-commit : Ruff → formatage → pytest → commit.
 - **Smell :** valeur magique `"True"` codée en dur dans `has_priority`.
 - **Risque :** valeur peu explicite et dispersée ; un changement du format des données obligerait à chercher toutes ses occurrences.
 - **Amélioration :** extraction de la constante métier `PRIORITY_FLAG`, sans changement de comportement (tests toujours au vert).
-- **Note :** la couverture se mesure avec `--cov=sales_processing`, car le module est importé via `pythonpath = ["src"]`.
+- **Note :** la couverture se mesure avec `--cov=sales_processing`, car le module est importé via `pythonpath = ["src", "."]`.
 
 ## TP4 — Exposer un modèle ML avec FastAPI
 
@@ -84,3 +102,67 @@ Les tests API utilisent un modèle factice en mémoire et s'exécutent en enviro
 
 ### Limites pédagogiques
 La cible `high_value` découle d'une règle déterministe (`revenue >= 100`) appliquée à des données synthétiques. Le modèle est exclusivement pédagogique : ses probabilités ne constituent pas une prévision commerciale fiable. `revenue` et `high_value` ne sont jamais utilisés comme entrées du classifieur.
+
+
+## TP5 — Industrialisation
+
+### Nouveaux fichiers
+| Fichier | Rôle |
+|---|---|
+| `app/config.py` | `Settings` (Pydantic Settings) : clé API (`SecretStr`), chemin du modèle, quota et fenêtre, lus depuis l'environnement ou `.env` (préfixe `SOENFO_`). |
+| `app/security.py` | `RateLimiter` : fenêtre glissante (`deque` + `monotonic`). |
+| `app/main.py` | Lifespan piloté par `get_settings().model_path` ; middleware `guard_and_trace` (401 → 429 → route), `X-Request-ID`, journaux JSON structlog ; `APIKeyHeader` pour le bouton Authorize. |
+| `.env.example` | Modèle de configuration ; `.env` est ignoré par Git. |
+| `tests/api/test_security.py`, `test_rate_limit.py`, `test_observability.py`, `test_async_api.py` | Scénarios HTTP par responsabilité. |
+| `docs/` | Sphinx + MyST + autodoc/Napoleon (`guide.md`, `reference.rst`). |
+| `.github/workflows/ci.yml` | Ruff, tests, couverture, build, documentation, artefact `dist/`. |
+| `.readthedocs.yaml` | Construction Read the Docs. |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | Image Python 3.11, modèle monté en lecture seule, utilisateur non root. |
+| `Makefile` | Raccourcis `install`, `train`, `test`, `lint`, `build`, `docs`, `serve-docs`… |
+
+### Codes HTTP de `/predict`
+| Code | Cas |
+|---|---|
+| 200 | Prédiction (clé valide, données valides, quota disponible). |
+| 401 | Clé absente ou incorrecte — contrôlée **avant** la validation et sans consommer le quota. |
+| 422 | Données invalides (clé valide) — l'appel consomme une place du quota. |
+| 429 | Plus de `SOENFO_RATE_LIMIT` appels authentifiés dans `SOENFO_WINDOW_SECONDS` secondes. |
+| 503 | Modèle absent (`/health` aussi, qui reste public). |
+| 500 | Erreur interne, message générique. |
+
+### Matrice de tests HTTP
+| # | Scénario | Test |
+|---|---|---|
+| 1 | Santé prête | `test_health.py::test_health_ready_with_real_model` |
+| 2 | Modèle absent → 503 | `test_health.py::test_health_503_when_model_removed` |
+| 3 | Prédiction valide | `test_security.py::test_valid_key_returns_prediction` |
+| 4–6 | Quantité nulle, prix négatif, remise = 1 → 422 | `test_validation_api.py::test_predict_rejects_invalid_values` |
+| 7 | Champ manquant → 422 | `test_validation_api.py::test_predict_rejects_missing_field` |
+| 8 | Champ supplémentaire → 422 | `test_validation_api.py::test_predict_rejects_unknown_field` |
+| 9 | Clé absente → 401 | `test_security.py::test_missing_key` |
+| 10 | Clé incorrecte → 401 | `test_security.py::test_wrong_key` |
+| 11 | Quota : 5 × 200 puis 429 | `test_rate_limit.py::test_quota` |
+| 12 | Expiration (horloge simulée +61 s) | `test_rate_limit.py::test_quota_expires` |
+| 13 | Identifiants distincts, y compris 401 | `test_observability.py::test_request_ids_are_unique` |
+| 14 | `dependency_overrides` + modèle factice | `test_async_api.py::test_fake_model` |
+| + | Client asynchrone avec lifespan | `test_async_api.py::test_predict_async` |
+| + | Logs JSON sans secret ni corps | `test_observability.py` |
+
+Les tests TP4 envoient désormais `valid_headers` ; aucune assertion historique n'a été modifiée. Les imports `sales_processing` des tests sont devenus `src.sales_processing` pour que `--cov=src.sales_processing` mesure le module.
+
+### Commandes
+```bash
+make install   # poetry install --with dev,docs
+make train
+make test      # couverture >= 80 % sur src.sales_processing
+make lint
+make build     # wheel + sdist dans dist/
+make docs      # HTML dans docs/_build/html
+docker compose up --build
+```
+
+### Version
+L'obligation de clé API est une rupture pour les anciens clients : la version logicielle passe de 1.0.0 à **2.0.0** (`poetry version major`, alignée dans `app.__version__` et FastAPI). La version du modèle reste 1.0.0. Publication simulée : `poetry publish --repository training --dry-run` (registry fictif).
+
+### Limites
+Le quota est en mémoire dans un seul processus (plusieurs workers nécessiteraient Redis). `SecretStr` masque la clé sans la chiffrer. Le modèle reste pédagogique (données synthétiques).

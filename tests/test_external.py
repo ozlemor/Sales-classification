@@ -5,10 +5,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from sales_processing import load_exchange_rate
+from src.sales_processing import load_exchange_rate
 
 
-@patch("sales_processing.requests.get")
+@patch("src.sales_processing.requests.get")
 def test_load_exchange_rate_returns_rate_on_success(mock_get: MagicMock) -> None:
     """Elle retourne le taux fourni par l'API externe (simulée)."""
     # Arrange : préparer la réponse simulée de l'API
@@ -23,7 +23,7 @@ def test_load_exchange_rate_returns_rate_on_success(mock_get: MagicMock) -> None
     mock_get.assert_called_once()
 
 
-@patch("sales_processing.requests.get")
+@patch("src.sales_processing.requests.get")
 def test_load_exchange_rate_raises_on_http_error(mock_get: MagicMock) -> None:
     """Elle propage une erreur lorsque l'appel à l'API externe échoue."""
     mock_get.return_value.raise_for_status.side_effect = requests.HTTPError(

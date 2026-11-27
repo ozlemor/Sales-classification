@@ -1,3 +1,4 @@
+# Historique (TP1–TP4). Référence d'installation : pyproject.toml + poetry.lock (poetry install).
 pandas>=2.0
 jupyter>=1.0
 ruff>=0.16

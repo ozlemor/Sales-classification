@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      SOENFO_API_KEY: ci-demo-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install poetry
+      - run: poetry install --with dev,docs
+      - run: poetry run python -m scripts.train_model
+      - run: poetry run ruff check src app scripts tests
+      - run: poetry run ruff format --check src app scripts tests
+      - run: poetry run pytest --cov=src.sales_processing --cov-fail-under=80
+      - run: poetry run pytest --cov=app --cov-report=term-missing
+      - run: poetry build
+      - run: poetry run sphinx-build -b html -W docs docs/_build/html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sales-distribution
+          path: dist/

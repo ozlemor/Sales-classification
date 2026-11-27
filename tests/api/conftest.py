@@ -1,4 +1,4 @@
-"""Fixtures des tests de l'API : modèles factices et clients HTTP."""
+"""Fixtures des tests de l'API : configuration isolée, modèles factices et clients."""
 
 from collections.abc import Iterator
 
@@ -7,7 +7,10 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.config import get_settings
+from app.main import app, limiter
+
+TEST_API_KEY = "test-key"
 
 
 class FakeModel:
@@ -32,6 +35,30 @@ class BrokenModel(FakeModel):
         raise RuntimeError("internal failure with technical details")
 
 
+@pytest.fixture(autouse=True)
+def isolated_api(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Fixe une clé fictive et un quota connus, puis remet le compteur à zéro.
+
+    Les variables d'environnement sont prioritaires sur le fichier ``.env``
+    local : les tests ne dépendent donc pas de la clé du développeur.
+    """
+    monkeypatch.setenv("SOENFO_API_KEY", TEST_API_KEY)
+    monkeypatch.setenv("SOENFO_MODEL_PATH", "models/classifier.joblib")
+    monkeypatch.setenv("SOENFO_RATE_LIMIT", "5")
+    monkeypatch.setenv("SOENFO_WINDOW_SECONDS", "60")
+    get_settings.cache_clear()
+    limiter.calls.clear()
+    yield
+    limiter.calls.clear()
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def valid_headers() -> dict[str, str]:
+    """Retourne l'en-tête contenant la clé API valide des tests."""
+    return {"X-API-Key": TEST_API_KEY}
+
+
 @pytest.fixture
 def valid_payload() -> dict[str, float]:
     """Retourne un corps de requête valide."""
@@ -39,10 +66,25 @@ def valid_payload() -> dict[str, float]:
 
 
 @pytest.fixture
+def anyio_backend() -> str:
+    """Limite les tests asynchrones au backend asyncio (Trio non installé)."""
+    return "asyncio"
+
+
+@pytest.fixture
 def client() -> Iterator[TestClient]:
     """Client HTTP dont l'application utilise le modèle factice."""
     with TestClient(app) as test_client:
         app.state.model = FakeModel()
+        yield test_client
+
+
+@pytest.fixture
+def real_client() -> Iterator[TestClient]:
+    """Client HTTP dont l'application utilise le vrai modèle joblib."""
+    with TestClient(app) as test_client:
+        if app.state.model is None:
+            pytest.fail("Run `python -m scripts.train_model` before the tests.")
         yield test_client
 
 

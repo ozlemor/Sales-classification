@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from sales_processing import validate_required_columns
+from src.sales_processing import validate_required_columns
 
 
 def test_validate_required_columns_accepts_valid_dataframe(

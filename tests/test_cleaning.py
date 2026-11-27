@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from sales_processing import clean_sales_data
+from src.sales_processing import clean_sales_data
 
 
 def test_clean_sales_data_removes_duplicates(

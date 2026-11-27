@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from sales_processing import summarize_revenue_by_category
+from src.sales_processing import summarize_revenue_by_category
 
 
 def test_summarize_revenue_by_category_has_expected_columns() -> None:

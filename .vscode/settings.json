@@ -3,5 +3,6 @@
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": false
   },
-  "python.analysis.typeCheckingMode": "basic"
+  "python.analysis.typeCheckingMode": "basic",
+  "files.insertFinalNewline": true
 }

@@ -1,0 +1,12 @@
+.venv
+.git
+.env
+__pycache__
+.pytest_cache
+.ruff_cache
+dist
+docs/_build
+models/*.joblib
+reports
+notebooks
+.DS_Store

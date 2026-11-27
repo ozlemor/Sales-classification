@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from sales_processing import run_pipeline
+from src.sales_processing import run_pipeline
 
 HEADER = (
     "order_id,order_date,product_category,quantity,unit_price,"

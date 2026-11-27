@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from sales_processing import calculate_order_revenue
+from src.sales_processing import calculate_order_revenue
 
 
 @pytest.mark.parametrize(

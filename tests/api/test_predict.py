@@ -12,10 +12,12 @@ from scripts.train_model import build_pipeline, generate_orders, train_and_evalu
 
 
 def test_predict_returns_model_prediction(
-    client: TestClient, valid_payload: dict[str, float]
+    client: TestClient,
+    valid_payload: dict[str, float],
+    valid_headers: dict[str, str],
 ) -> None:
     """Elle retourne la classe et la probabilité calculées par le modèle."""
-    response = client.post("/predict", json=valid_payload)
+    response = client.post("/predict", json=valid_payload, headers=valid_headers)
 
     assert response.status_code == 200
     body = response.json()
@@ -25,10 +27,12 @@ def test_predict_returns_model_prediction(
 
 
 def test_predict_response_has_expected_structure(
-    client: TestClient, valid_payload: dict[str, float]
+    client: TestClient,
+    valid_payload: dict[str, float],
+    valid_headers: dict[str, str],
 ) -> None:
     """Elle retourne exactement les champs label, probability et model_version."""
-    response = client.post("/predict", json=valid_payload)
+    response = client.post("/predict", json=valid_payload, headers=valid_headers)
 
     body = response.json()
     assert set(body) == {"label", "probability", "model_version"}
@@ -38,19 +42,27 @@ def test_predict_response_has_expected_structure(
 
 
 def test_predict_returns_503_without_model(
-    client_without_model: TestClient, valid_payload: dict[str, float]
+    client_without_model: TestClient,
+    valid_payload: dict[str, float],
+    valid_headers: dict[str, str],
 ) -> None:
     """Elle retourne 503 lorsque le modèle est indisponible."""
-    response = client_without_model.post("/predict", json=valid_payload)
+    response = client_without_model.post(
+        "/predict", json=valid_payload, headers=valid_headers
+    )
 
     assert response.status_code == 503
 
 
 def test_predict_hides_internal_error_details(
-    client_with_broken_model: TestClient, valid_payload: dict[str, float]
+    client_with_broken_model: TestClient,
+    valid_payload: dict[str, float],
+    valid_headers: dict[str, str],
 ) -> None:
     """Elle retourne 500 sans exposer la trace technique de l'erreur."""
-    response = client_with_broken_model.post("/predict", json=valid_payload)
+    response = client_with_broken_model.post(
+        "/predict", json=valid_payload, headers=valid_headers
+    )
 
     assert response.status_code == 500
     assert response.json() == {"detail": "Internal prediction error"}
